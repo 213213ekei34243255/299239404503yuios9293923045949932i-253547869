@@ -1,4 +1,6 @@
-# Builds Jonah for Windows (installer) and macOS (Intel + Apple Silicon) and attaches everything - including the files the in-app
+# Builds Jonah for macOS (Intel + Apple Silicon) and attaches everything - including the files the in-app updater reads - to a DRAFT
+# THE WINDOWS BUILD IS TURNED OFF (owner, 2026-12-03): the owner supplies the Windows installer themselves. No Windows machine runs in this
+# workflow. To turn it back on, restore the `windows` entry of the build matrix from the v1.5.5 tag.
 # updater reads - to a DRAFT GitHub Release. A draft is visible only to people with write access to this repository: nothing is public,
 # and the updater inside installed apps ignores drafts, until you press "Publish release" on GitHub yourself.
 #
@@ -14,7 +16,7 @@
 # Unsigned, Windows shows a "SmartScreen" warning on first run and macOS asks to allow the app once ("Open Anyway").
 # macOS only installs updates for signed apps: updater.cjs keeps the Mac app in "tell the user, open this page" mode until that is switched on.
 
-name: Release (draft) - Windows + macOS
+name: Release (draft) - macOS only (Windows build is off)
 
 on:
   push:
@@ -39,16 +41,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - id: windows
-            mac: false
-            runner: windows-latest
-            artifact: Jonah-windows
-            build: npx electron-builder --win nsis --x64 --publish never
-            # nsis: ONE full installer (Jonah-Setup-<version>.exe, with the whole app inside, about 600 MB) that installs offline, plus its blockmap (so updates download only what changed) and latest.yml (what the in-app updater reads)
-            paths: |
-              dist/*.exe
-              dist/*.exe.blockmap
-              dist/latest.yml
           # An Intel machine matters: packages such as ffmpeg-static download the binary for the machine they are installed on,
           # so each Mac architecture is built on its own native runner.
           - id: mac-x64
@@ -283,9 +275,7 @@ jobs:
           ls -la out; cat out/SHA256SUMS.txt
 
           cat > notes.md <<'NOTES'
-          Plans, billing and Google sign-in build.
-
-          **Windows** - download `Jonah-Setup-*.exe` (about 600 MB, the whole app in one file: it installs without an internet connection). If Windows shows a SmartScreen warning (an unsigned installer): More info, then Run anyway. Later updates install themselves, and download only what changed.
+          Plans, billing and Google sign-in build for macOS, with the Christmas theme on the home page (Theme colour, then Christmas).
 
           **macOS** - download `Jonah-Mac-Installer.zip` (a few KB), open it, and double-click `Install Jonah` (if macOS asks whether to open it: right-click, Open, Open). Or paste this in Terminal:
           `curl -fsSL https://github.com/OWNER_REPO/releases/latest/download/install-jonah-mac.command | bash`

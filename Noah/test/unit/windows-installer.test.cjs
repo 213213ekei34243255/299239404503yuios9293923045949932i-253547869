@@ -17,17 +17,17 @@ test("package.json builds the full NSIS installer: no web installer target or se
   assert.equal(pkg.build.publish.repo, "jonah-releases", "the in-app updater still reads the public releases repository");
 });
 
-test("the release workflow builds nsis (not nsis-web) and stages the installer, its blockmap and latest.yml", () => {
-  assert.doesNotMatch(wf, /nsis-web|Web-Setup|nsis\.7z/, "no trace of the web installer");
-  assert.match(wf, /npx electron-builder --win nsis --x64 --publish never/);
+// The owner turned the Windows build OFF in the workflow (2026-12-03): they supply the Windows installer themselves.
+test("the release workflow builds no Windows installer", () => {
+  assert.doesNotMatch(wf, /nsis-web|Web-Setup|nsis[.]7z|electron-builder --win|runner: windows-latest/);
   if (!yaml) return;
-  const win = yaml.load(wf).jobs.build.strategy.matrix.include.find((m) => m.id === "windows");
-  assert.deepEqual(win.paths.split("\n").filter(Boolean), ["dist/*.exe", "dist/*.exe.blockmap", "dist/latest.yml"]);
+  const ids = yaml.load(wf).jobs.build.strategy.matrix.include.map((m) => m.id);
+  assert.deepEqual(ids, ["mac-x64", "mac-arm64"]);
 });
 
-test("the release notes tell Windows users to download the full installer", () => {
-  assert.match(wf, /\*\*Windows\*\* - download `Jonah-Setup-\*\.exe`/);
-  assert.match(wf, /about 600 MB/);
+test("the release notes are for macOS and do not promise a Windows installer", () => {
+  assert.equal(wf.includes("**Windows** - download"), false);
+  assert.ok(wf.includes("**macOS** - download"));
 });
 
 test("every build prints a signing report and a failing report never fails the build", () => {

@@ -1,0 +1,87 @@
+/* jonah-xmas.css - the home page's Christmas look (js/jonah-xmas.js, js/jonah-xmas-scene.js). Home page only. */
+
+/* the Santa hat on the whale's head (positions are fractions of the logo picture, so it follows the logo's size) */
+.jx-logo{position:relative;display:inline-block;line-height:0;}
+.jx-hat{position:absolute;left:36.5%;top:7%;width:18%;height:auto;transform:rotate(16deg);transform-origin:50% 90%;
+  pointer-events:none;display:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45));}
+html.jx-season .jx-hat,html.xmas .jx-hat{display:block;animation:jxHatIn .6s cubic-bezier(.3,1.4,.5,1) both;}
+@keyframes jxHatIn{from{opacity:0;transform:translateY(-14px) rotate(4deg)}to{opacity:1;transform:rotate(16deg)}}
+
+/* the Christmas button in the Theme colour panel */
+#themePanel .jx-row{display:flex;align-items:center;gap:10px;margin:-4px 0 14px;}
+#jxXmasBtn{display:inline-flex;align-items:center;gap:7px;padding:7px 14px 7px 10px;border-radius:999px;cursor:pointer;color:#fff;
+  font:600 12.5px 'Inter',sans-serif;border:2px solid transparent;
+  background:linear-gradient(135deg,#b3122a 0%,#e0283c 45%,#1f8a3c 100%);box-shadow:0 4px 14px rgba(224,40,60,.35);transition:.15s;}
+#jxXmasBtn svg{width:18px;height:18px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35));}
+#jxXmasBtn:hover{transform:scale(1.05);}
+#jxXmasBtn.on{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.25),0 0 16px rgba(224,40,60,.7);}
+
+/* ---- the Christmas night: the page's own sky and globe give way to a winter night */
+html.xmas #sky-bg{background:linear-gradient(180deg,#040b1c 0%,#0a1a38 40%,#14305a 72%,#2a4a78 100%) !important;}
+html.xmas #sky-bg .globe-wrap,html.xmas #sky-bg .ambient-wash{opacity:0 !important;}
+#jxScene{position:fixed;inset:0;z-index:2;pointer-events:none;overflow:hidden;}
+#jxScene .jx-aurora{position:absolute;left:-10%;right:-10%;top:0;height:55%;opacity:.55;
+  background:radial-gradient(ellipse 45% 35% at 25% 30%,rgba(60,220,150,.22),transparent 70%),
+             radial-gradient(ellipse 40% 28% at 62% 18%,rgba(90,160,255,.18),transparent 70%),
+             radial-gradient(ellipse 35% 25% at 80% 40%,rgba(160,90,255,.12),transparent 70%);
+  animation:jxAurora 18s ease-in-out infinite alternate;}
+@keyframes jxAurora{from{transform:translateX(-3%) skewX(-4deg)}to{transform:translateX(3%) skewX(4deg)}}
+
+/* stars */
+#jxScene .jx-star{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;box-shadow:0 0 4px #fff;animation:jxTwinkle 3s ease-in-out infinite;}
+#jxScene .jx-star.big{width:3px;height:3px;box-shadow:0 0 6px #fff,0 0 12px rgba(180,210,255,.8);}
+#jxScene .jx-star.big::before,#jxScene .jx-star.big::after{content:"";position:absolute;left:50%;top:50%;background:rgba(255,255,255,.75);transform:translate(-50%,-50%);}
+#jxScene .jx-star.big::before{width:15px;height:1px;}
+#jxScene .jx-star.big::after{width:1px;height:15px;}
+@keyframes jxTwinkle{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* the moon */
+#jxScene .jx-moon{position:absolute;right:13%;top:8%;width:min(14vh,130px);aspect-ratio:1;border-radius:50%;
+  box-shadow:0 0 60px 18px rgba(255,248,220,.18),0 0 140px 50px rgba(160,190,255,.12);}
+#jxScene .jx-moon-disc{width:100%;height:100%;border-radius:50%;
+  background:radial-gradient(circle at 34% 30%,#fffdf2 0%,#f4efd9 45%,#ddd6bb 100%);}
+#jxScene .jx-moon-disc::before{content:"";position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(circle at 60% 38%,rgba(170,160,130,.35) 0 9%,transparent 10%),radial-gradient(circle at 38% 64%,rgba(170,160,130,.3) 0 12%,transparent 13%),
+             radial-gradient(circle at 70% 70%,rgba(170,160,130,.25) 0 6%,transparent 7%),radial-gradient(circle at 30% 34%,rgba(170,160,130,.2) 0 5%,transparent 6%);}
+
+/* Santa's sleigh and reindeer fly across the sky, past the moon */
+#jxScene .jx-sleigh-wrap{position:absolute;top:9%;left:0;width:min(46vw,520px);animation:jxFly 34s linear infinite;
+  filter:drop-shadow(0 0 6px rgba(255,240,200,.35));}
+#jxScene .jx-sleigh{width:100%;height:auto;animation:jxBob 2.6s ease-in-out infinite;}
+@keyframes jxFly{0%{transform:translate(-110%,6vh) rotate(-3deg)}50%{transform:translate(70vw,-1vh) rotate(-1deg)}100%{transform:translate(110vw,4vh) rotate(-3deg)}}
+@keyframes jxBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+#jxScene .jx-rudolph{animation:jxNose 1.2s ease-in-out infinite;}
+@keyframes jxNose{0%,100%{opacity:1}50%{opacity:.45}}
+
+/* snowy ground with a pine forest */
+#jxScene .jx-hills{position:absolute;left:0;right:0;bottom:0;width:100%;height:24vh;}
+#jxScene .jx-pine{position:absolute;transform:translateX(-50%);aspect-ratio:.6;}
+#jxScene .jx-pine svg{width:100%;height:100%;display:block;}
+
+/* the decorated trees with presents, and Santa */
+#jxScene .jx-tree-wrap{position:absolute;bottom:1.5vh;height:min(50vh,440px);aspect-ratio:200/320;z-index:3;filter:drop-shadow(0 0 22px rgba(255,210,90,.18));}
+#jxScene .jx-tree-wrap.left{left:1.5vw;}
+#jxScene .jx-tree-wrap.right{right:5vw;}
+#jxScene .jx-tree{width:100%;height:100%;display:block;}
+/* the home page's cards cover the middle: the presents sit on the open (outer) side of the left tree; Santa stands in front of the right one */
+#jxScene .jx-presents{position:absolute;bottom:-1%;width:62%;right:50%;}
+#jxScene .jx-tree-wrap.right .jx-presents{display:none;}
+#jxScene .jx-light{animation:jxBlink 2s ease-in-out infinite;filter:drop-shadow(0 0 3px currentColor);}
+@keyframes jxBlink{0%,100%{opacity:1}50%{opacity:.25}}
+#jxScene .jx-starglow{animation:jxGlow 2.4s ease-in-out infinite;transform-origin:100px 30px;}
+@keyframes jxGlow{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(1.25)}}
+#jxScene .jx-santa-wrap{position:absolute;bottom:1vh;right:.6vw;height:min(27vh,235px);aspect-ratio:160/250;z-index:4;
+  filter:drop-shadow(0 6px 10px rgba(0,0,0,.35));}
+#jxScene .jx-santa{width:100%;height:100%;display:block;}
+#jxScene .jx-wave{transform-origin:118px 112px;animation:jxWave 1.6s ease-in-out infinite;}
+@keyframes jxWave{0%,100%{transform:rotate(0)}50%{transform:rotate(-14deg)}}
+
+/* falling snow, in front of everything (it never catches a click) */
+#jxSnow{position:fixed;inset:0;pointer-events:none;z-index:11;overflow:hidden;}
+#jxSnow i{position:absolute;top:-12px;border-radius:50%;background:#fff;box-shadow:0 0 6px rgba(255,255,255,.8);
+  animation-name:jxFall,jxSway;animation-timing-function:linear,ease-in-out;animation-iteration-count:infinite,infinite;animation-direction:normal,alternate;}
+@keyframes jxFall{to{top:calc(100vh + 12px)}}
+@keyframes jxSway{from{margin-left:-14px}to{margin-left:14px}}
+
+/* narrow windows: the scene steps back so the page stays readable */
+@media (max-width:900px){#jxScene .jx-santa-wrap,#jxScene .jx-tree-wrap.right{display:none;}}
