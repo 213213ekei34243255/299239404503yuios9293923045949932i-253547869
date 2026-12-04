@@ -29,6 +29,17 @@ fi
 case "$ARCH" in x64|arm64) ;; *) fail "unknown architecture: $ARCH" ;; esac
 say "This Mac: $([ "$ARCH" = arm64 ] && echo 'Apple Silicon' || echo 'Intel')"
 
+# Intel Macs on macOS 12 have their own download; older macOS cannot run Jonah at all. (JONAH_FORCE_MACOS=12 pretends, for tests.)
+MACOS="${JONAH_FORCE_MACOS:-$( (sw_vers -productVersion 2>/dev/null || true) | cut -d. -f1)}"
+SUFFIX="$ARCH"
+if [ -n "$MACOS" ]; then
+  if [ "$MACOS" -lt 12 ]; then fail "Jonah needs macOS 12 or later (this Mac has macOS $MACOS)"; fi
+  if [ "$MACOS" -eq 12 ]; then
+    [ "$ARCH" = x64 ] || fail "on an Apple Silicon Mac, Jonah needs macOS 13 or later"
+    SUFFIX="x64-macOS12"
+  fi
+fi
+
 # 2. What is the latest published release?
 if [ -n "${JONAH_RELEASE_JSON:-}" ]; then
   JSON="$(cat "$JONAH_RELEASE_JSON")"
@@ -37,7 +48,7 @@ else
 fi
 
 urls() { printf '%s' "$JSON" | grep -o '"browser_download_url"[[:space:]]*:[[:space:]]*"[^"]*"' | sed -e 's/.*:[[:space:]]*"//' -e 's/"$//'; }
-ZIP_URL="$(urls | grep -E "/Jonah-[0-9][0-9A-Za-z.+-]*-${ARCH}\.zip$" | head -n 1 || true)"
+ZIP_URL="$(urls | grep -E "/Jonah-[0-9][0-9A-Za-z.+-]*-${SUFFIX}\.zip$" | head -n 1 || true)"
 SUMS_URL="$(urls | grep -E '/SHA256SUMS\.txt$' | head -n 1 || true)"
 [ -n "$ZIP_URL" ]  || fail "this release has no download for ${ARCH} Macs"
 [ -n "$SUMS_URL" ] || fail "this release has no checksum file; refusing to install an unchecked download"

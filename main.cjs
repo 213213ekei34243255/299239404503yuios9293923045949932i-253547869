@@ -1262,7 +1262,11 @@ app.whenReady().then(async () => {
     // (installOnMac). Only a packaged app ever checks, and a problem here must never stop the window from opening.
     // The Microsoft Store version (an MSIX package, process.windowsStore) is updated BY THE STORE: Windows keeps a Store package read-only, so an in-app updater could not replace it, and the
     // Store's rules want updates to come through the Store. It therefore never checks GitHub; a new version reaches its users when a new submission is published in Partner Center.
-    if (process.windowsStore) {
+    // The Intel build for macOS 12 runs on Electron 43. The update feed lists the Electron 45 app, which cannot start there, so this one never checks.
+    const monterey = process.platform === "darwin" && Number(process.versions.electron.split(".")[0]) < 45;
+    if (monterey) {
+        console.log("[updater] Jonah for macOS 12: it does not update itself; new versions are downloaded from the website");
+    } else if (process.windowsStore) {
         console.log("[updater] Microsoft Store version: updates come from the Store, so Jonah does not check GitHub");
     } else try {
         createUpdater({

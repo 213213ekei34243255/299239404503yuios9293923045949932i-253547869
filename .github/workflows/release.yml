@@ -43,26 +43,16 @@ jobs:
         include:
           # An Intel machine matters: packages such as ffmpeg-static download the binary for the machine they are installed on,
           # so each Mac architecture is built on its own native runner.
-          - id: mac-x64
+          # Intel Macs still on macOS 12 (Monterey): the same app on Electron 43, the last engine that runs there. A separate download with its own name;
+          # no latest-mac.yml, so no other Mac is ever offered it, and it does not update itself (main.cjs).
+          - id: mac-x64-macos12
             mac: true
             runner: macos-15-intel
-            artifact: Jonah-mac-x64
-            build: npx electron-builder --mac dmg zip --x64 --publish never
+            artifact: Jonah-mac-x64-macos12
+            build: npx electron-builder --mac dmg zip --x64 -c.electronVersion=43.8.13+wvcus -c.mac.minimumSystemVersion=12.0.0 '-c.mac.artifactName=${productName}-${version}-${arch}-macOS12.${ext}' --publish never
             paths: |
               dist/*.dmg
               dist/*.zip
-              dist/*.blockmap
-              dist/latest-mac.yml
-          - id: mac-arm64
-            mac: true
-            runner: macos-15
-            artifact: Jonah-mac-arm64
-            build: npx electron-builder --mac dmg zip --arm64 --publish never
-            paths: |
-              dist/*.dmg
-              dist/*.zip
-              dist/*.blockmap
-              dist/latest-mac.yml
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     permissions:
@@ -270,8 +260,13 @@ jobs:
           # and an update feed can hold only one: merge them so Intel and Apple Silicon Macs are each offered their own build.
           mkdir -p out
           find artifacts -type f ! -name 'latest-mac-*.yml' -exec cp -t out/ {} +
-          node build/merge-latest-mac.cjs artifacts/latest-mac-mac-x64.yml artifacts/latest-mac-mac-arm64.yml out/latest-mac.yml
-          cat out/latest-mac.yml
+          # An update feed (and the "latest" mark) only when BOTH normal Mac builds are there: with fewer, other Macs would be offered a file that is not theirs.
+          LATEST=--latest=false
+          if [ -f artifacts/latest-mac-mac-x64.yml ] && [ -f artifacts/latest-mac-mac-arm64.yml ]; then
+            node build/merge-latest-mac.cjs artifacts/latest-mac-mac-x64.yml artifacts/latest-mac-mac-arm64.yml out/latest-mac.yml
+            cat out/latest-mac.yml
+            LATEST=--latest
+          fi
 
           # The small Mac installer: the script itself (for the one-line Terminal command) and a zip of it that keeps its "executable"
           # flag (a browser strips that flag from a bare .command file, so a double-click would not work).
@@ -285,11 +280,11 @@ jobs:
           ls -la out; cat out/SHA256SUMS.txt
 
           cat > notes.md <<'NOTES'
-          Plans, billing and Google sign-in build for macOS, with Jonah Shield (checks sites and downloads), protected video and music playback (Widevine), YouTube ad blocking and the Christmas theme.
+          Intel Macs only, for macOS 12 (Monterey) and later.
 
-          **macOS** - download `Jonah-Mac-Installer.zip` (a few KB), open it, and double-click `Install Jonah` (if macOS asks whether to open it: right-click, Open, Open). Or paste this in Terminal:
-          `curl -fsSL https://github.com/OWNER_REPO/releases/latest/download/install-jonah-mac.command | bash`
-          It picks Apple Silicon or Intel for you, downloads Jonah, checks it, and installs it. Prefer a normal download? Use the `.dmg` for your Mac (`x64` = Intel, `arm64` = Apple Silicon).
+          **macOS** - download the file ending `x64-macOS12.dmg`, open it and drag Jonah to Applications. This build does not update itself.
+
+          Apple Silicon Macs and Windows: use the 1.5.8 release.
           NOTES
           sed -i "s#OWNER_REPO#${RELEASES_REPO}#" notes.md
 
@@ -298,7 +293,7 @@ jobs:
             echo "Release $TAG exists in $RELEASES_REPO: replacing its files"
             gh release upload "$TAG" $FILES --clobber --repo "$RELEASES_REPO"
           else
-            gh release create "$TAG" --repo "$RELEASES_REPO" --draft --latest --title "Jonah ${V}" --notes-file notes.md $FILES
+            gh release create "$TAG" --repo "$RELEASES_REPO" --draft $LATEST --title "Jonah ${V}" --notes-file notes.md $FILES
           fi
           GH_TOKEN="$PRIVATE_TOKEN" gh release delete "wip-v${V}" --cleanup-tag --yes --repo "$GITHUB_REPOSITORY" || echo "(the temporary release could not be deleted: remove wip-v${V} by hand)"
           echo "Draft release $TAG is ready in $RELEASES_REPO. It is NOT public yet: open that repository's Releases page and press Publish release when you are happy."

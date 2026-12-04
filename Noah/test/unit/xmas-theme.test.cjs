@@ -37,9 +37,9 @@ test("the Santa hat sits on the logo, shows in the season or with the theme on, 
   for (const id of ["themePanel", "themeGrid", "sky-bg"]) assert.ok(home.includes(`id="${id}"`), "the page has #" + id);
 });
 
-test("the release workflow builds no Windows installer and still builds both kinds of Mac", () => {
+test("the release workflow builds no Windows installer: 1.5.9 is the Intel Mac build only", () => {
   const wf = read(".github/workflows/release.yml");
   assert.doesNotMatch(wf, /- id: windows|runner: windows-latest|electron-builder --win/);
-  assert.match(wf, /npx electron-builder --mac dmg zip --x64 --publish never/);
-  assert.match(wf, /npx electron-builder --mac dmg zip --arm64 --publish never/);
+  assert.match(wf, /npx electron-builder --mac dmg zip --x64 -c\.electronVersion=43/);
+  assert.doesNotMatch(wf, /--arm64 --publish/);
 });

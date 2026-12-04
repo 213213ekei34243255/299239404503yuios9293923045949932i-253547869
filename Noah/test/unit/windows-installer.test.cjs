@@ -22,7 +22,7 @@ test("the release workflow builds no Windows installer", () => {
   assert.doesNotMatch(wf, /nsis-web|Web-Setup|nsis[.]7z|electron-builder --win|runner: windows-latest/);
   if (!yaml) return;
   const ids = yaml.load(wf).jobs.build.strategy.matrix.include.map((m) => m.id);
-  assert.deepEqual(ids, ["mac-x64", "mac-arm64"]);
+  assert.deepEqual(ids, ["mac-x64-macos12"]);
 });
 
 test("the release notes are for macOS and do not promise a Windows installer", () => {
