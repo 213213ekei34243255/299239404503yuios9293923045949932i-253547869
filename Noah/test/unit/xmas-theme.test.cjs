@@ -18,12 +18,21 @@ test("the home page loads the Christmas theme after the theme colour code, and o
   assert.ok(home.indexOf("js/jonah-xmas-scene.js") < home.indexOf("js/jonah-xmas.js"), "the pictures come before the loader");
 });
 
+test("the season is 2 December to 3 January, every year", () => {
+  const body = read("js/jonah-xmas.js").match(/const inSeason = (\(when = new Date\(\)\) => \{[^\n]*\});\n/)[1];
+  const inSeason = new Function("return " + body)();
+  for (const d of ["2026-12-02", "2026-12-25", "2026-12-31", "2027-01-01", "2027-01-03", "2027-12-02", "2028-01-03"]) assert.equal(inSeason(new Date(d + "T12:00:00")), true, d);
+  for (const d of ["2026-12-01", "2027-01-04", "2027-02-01", "2027-07-15", "2027-11-30", "2027-12-01"]) assert.equal(inSeason(new Date(d + "T12:00:00")), false, d);
+  assert.equal(inSeason(new Date(2027, 0, 3, 23, 59, 59)), true, "the last minute of 3 January");
+  assert.equal(inSeason(new Date(2027, 0, 4, 0, 0, 0)), false, "midnight after it");
+});
+
 test("the Santa hat sits on the logo, shows in the season or with the theme on, and the panel gets a Christmas button", () => {
   const home = read("home.html");
   assert.match(home, /<div class="jx-logo"><img[\s\S]*?class="wc-logo"><svg class="jx-hat"/);
   assert.match(read("css/jonah-xmas.css"), /html\.jx-season \.jx-hat,html\.xmas \.jx-hat\{display:block/);
   const js = read("js/jonah-xmas.js");
-  assert.match(js, /m === 11\) \|\| \(m === 0 && d <= 6\)/, "1 December to 6 January");
+  assert.match(js, /row\.style\.display = season \? "" : "none"/, "the button leaves the panel outside the season");
   assert.match(js, /jxXmasBtn/);
   for (const id of ["themePanel", "themeGrid", "sky-bg"]) assert.ok(home.includes(`id="${id}"`), "the page has #" + id);
 });

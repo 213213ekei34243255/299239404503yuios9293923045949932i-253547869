@@ -21,7 +21,7 @@
 "use strict";
 
 // Permissions that only change how a page is shown, with nothing about the user's camera, microphone, files or location involved.
-const DISPLAY_ONLY_PERMISSIONS = new Set(["fullscreen", "window-management", "window-placement"]);
+const DISPLAY_ONLY_PERMISSIONS = new Set(["fullscreen", "window-management", "window-placement", "mediaKeySystem"]); // mediaKeySystem: protected (DRM) playback of the page's own video or music
 
 const fs = require("fs/promises");
 const path = require("path");

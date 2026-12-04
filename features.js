@@ -337,12 +337,14 @@
       <div class="panel-body">
         <div class="focus-row"><label><input type="checkbox" id="adBlockToggle" ${settings.adBlockEnabled ? "checked" : ""}> Block pop-up ads</label></div>
         <div class="focus-row"><label><input type="checkbox" id="trackerBlockToggle" ${settings.trackerBlockEnabled ? "checked" : ""}> Block known trackers</label></div>
+        <div class="focus-row"><label><input type="checkbox" id="shieldToggle" ${settings.shieldEnabled !== false ? "checked" : ""}> Jonah Shield: check sites and downloads</label></div>
         <div class="privacy-stat">${stats.trackersBlockedCount || 0}<br><span>trackers blocked</span></div>
       </div>
     `;
     panel.querySelector("#privacyCloseBtn").onclick = () => panel.remove();
     panel.querySelector("#adBlockToggle").onchange = (e) => window.api.setSettings({ adBlockEnabled: e.target.checked });
     panel.querySelector("#trackerBlockToggle").onchange = (e) => window.api.setSettings({ trackerBlockEnabled: e.target.checked });
+    panel.querySelector("#shieldToggle").onchange = (e) => window.api.setSettings({ shieldEnabled: e.target.checked });
   }
 
   function closeBrowserMenu() {

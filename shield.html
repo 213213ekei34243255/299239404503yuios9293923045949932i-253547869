@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<!-- Jonah Shield's page: "checking this site" (an address that looks risky is checked before it loads), "blocked" and "be careful". Opened by shield-guest.cjs. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jonah Shield</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font:15px/1.55 -apple-system,'Segoe UI',system-ui,sans-serif;background:#0a0612;color:#f3eeff;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px 16px}
+  .sh{max-width:560px;width:100%;text-align:center}
+  .ico{width:88px;height:88px;border-radius:26px;margin:0 auto 20px;display:flex;align-items:center;justify-content:center;background:rgba(139,108,255,.16);color:#b9a3fa}
+  .ico svg{width:46px;height:46px}
+  .blocked .ico{background:rgba(255,69,58,.16);color:#ff6961}
+  .warn .ico{background:rgba(255,159,10,.16);color:#ffb340}
+  .check .ico svg{animation:turn 1.4s linear infinite}
+  @keyframes turn{to{transform:rotate(360deg)}}
+  h1{font-size:28px;letter-spacing:-.02em;margin-bottom:8px}
+  .site{font-weight:600;word-break:break-all}
+  .lead{color:#c4b8e6;margin-bottom:18px}
+  .why{text-align:left;background:#1a1229;border:1px solid #34264f;border-radius:18px;padding:14px 16px;margin-bottom:20px}
+  .why b{display:block;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:#a99cc9;margin-bottom:4px}
+  .who{font-size:12.5px;color:#8b80ab;margin-top:8px}
+  .acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  button{font:600 14px inherit;font-family:inherit;cursor:pointer;border-radius:10px;padding:11px 18px;border:1px solid #7c3aed;background:#7c3aed;color:#fff}
+  button.ghost{background:transparent;color:#c4b5fd}
+  .anyway{margin-top:26px;font-size:13px}
+  .anyway button{background:none;border:0;padding:0;color:#8b80ab;text-decoration:underline;font-weight:400}
+  [hidden]{display:none !important}
+</style>
+</head>
+<body>
+<main class="sh check" id="box">
+  <div class="ico" id="ico" aria-hidden="true"></div>
+  <h1 id="title">Checking this site</h1>
+  <p class="lead" id="lead"></p>
+  <div class="why" id="why" hidden><b id="cat"></b><span id="reason"></span><div class="who" id="who"></div></div>
+  <div class="acts" id="acts" hidden>
+    <button id="back">Go back to safety</button>
+    <button id="cont" class="ghost" hidden>Continue to the site</button>
+  </div>
+  <div class="anyway" id="anyway" hidden><button id="openAnyway">I understand the risk, open it anyway</button></div>
+</main>
+<script src="shield-page.js"></script>
+</body>
+</html>

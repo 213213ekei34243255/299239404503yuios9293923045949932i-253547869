@@ -1,6 +1,9 @@
 // jonah-xmas.js - the home page's Christmas look (owner, 2026-12-03). Home page only: nothing here touches the browser's toolbar,
 // the assistant or any other Jonah page.
-//   * A Santa hat sits on the whale in the logo from 1 December to 6 January, and whenever the Christmas theme is on.
+//   * The SEASON is 2 December to 3 January (both days included), every year, by this computer's own date. Outside it there is no hat, no
+//     Christmas button in the Theme colour panel and no Christmas picture; it all comes back by itself on 2 December. A person who had the
+//     theme on gets it back then. It also changes at midnight while a page is left open.
+//   * A Santa hat sits on the whale in the logo during the season.
 //   * Theme colour panel > "Christmas": a Christmas red for this page (theme-core.js apply(), NOT set(): the browser-wide colour the
 //     person chose stays as it is), a red and green glow and falling snow. Picking any other colour, or Reset, turns it off.
 // Loaded in <head> (so the page does not flash in the old colour); the panel button is added once the page is built.
@@ -11,8 +14,9 @@
   const T = window.JonahTheme;
   const root = document.documentElement;
   const isOn = () => { try { return localStorage.getItem(KEY) === "christmas"; } catch (_) { return false; } };
-  const now = new Date(), m = now.getMonth(), d = now.getDate();
-  if ((m === 11) || (m === 0 && d <= 6)) root.classList.add("jx-season");
+  /** 2 December .. 3 January */
+  const inSeason = (when = new Date()) => { const m = when.getMonth(), d = when.getDate(); return (m === 11 && d >= 2) || (m === 0 && d <= 3); };
+  root.classList.toggle("jx-season", inSeason());
 
   function snow(on) {
     let layer = document.getElementById("jxSnow");
@@ -41,6 +45,7 @@
     if (sky && sky.nextSibling) sky.parentNode.insertBefore(el, sky.nextSibling); else document.body.prepend(el);
   }
   function turnOn(save) {
+    if (!inSeason()) return;
     root.classList.add("xmas");
     if (T) T.apply(XMAS_HEX);
     if (save) { try { localStorage.setItem(KEY, "christmas"); } catch (_) { /* not remembered */ } }
@@ -66,7 +71,26 @@
   }
 
   // early: the colour before the page is drawn
-  if (isOn()) { root.classList.add("xmas"); if (T) T.apply(XMAS_HEX); }
+  if (isOn() && inSeason()) { root.classList.add("xmas"); if (T) T.apply(XMAS_HEX); }
+
+  /** brings the page in line with today's date: shows or hides the hat and the button, and the picture for a person who had it on. Their choice is kept for next season. */
+  function refresh() {
+    const season = inSeason();
+    root.classList.toggle("jx-season", season);
+    const row = document.querySelector("#themePanel .jx-row");
+    if (row) row.style.display = season ? "" : "none";
+    if (!document.body) return;
+    if (season && isOn() && !document.getElementById("jxScene")) turnOn(false);
+    else if (!season && root.classList.contains("xmas")) {
+      root.classList.remove("xmas");
+      scene(false);
+      snow(false);
+      if (T) T.apply(T.readStored());
+      restoreName();
+      mark();
+    }
+  }
+  window.JonahXmas = { inSeason, refresh };
 
   document.addEventListener("DOMContentLoaded", () => {
     const panel = document.getElementById("themePanel"), grid = document.getElementById("themeGrid");
@@ -83,7 +107,10 @@
       for (const id of ["themeHue", "themePick", "themeHex"]) { const el = document.getElementById(id); if (el) el.addEventListener("input", turnOff); }
       const reset = document.getElementById("themeReset"); if (reset) reset.addEventListener("click", turnOff);
     }
-    if (isOn()) turnOn(false); else mark();
+    if (isOn() && inSeason()) turnOn(false); else mark();
+    refresh();
+    setInterval(refresh, 60000); // a page left open over midnight
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
   });
   // after turning Christmas off with its own button: the panel shows the saved colour's name again
   function restoreName() {

@@ -82,6 +82,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Protected content (Widevine): build/vmp-sign.cjs signs the Mac app with castLabs' free EVS service. Needs the repository secrets EVS_ACCOUNT_NAME and EVS_PASSWD.
+      - name: Install the castLabs EVS client
+        if: ${{ matrix.mac }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/evs"
+          "$RUNNER_TEMP/evs/bin/pip" install --upgrade castlabs-evs
+          echo "EVS_PYTHON=$RUNNER_TEMP/evs/bin/python3" >> "$GITHUB_ENV"
+
       # Keys are never committed (the repository is public). Optional repository secrets become files inside the app, exactly as in
       # the Mac build workflow. A key inside an app is extractable by anyone who has the app, so only use keys that can live there.
       - name: Add the runtime key from repository secrets (optional)
@@ -155,6 +163,8 @@ jobs:
         timeout-minutes: 45
         env:
           # The Apple certificate must never reach the Windows job (electron-builder would try to use it as a Windows certificate).
+          EVS_ACCOUNT_NAME: ${{ secrets.EVS_ACCOUNT_NAME }}
+          EVS_PASSWD: ${{ secrets.EVS_PASSWD }}
           CSC_LINK: ${{ matrix.mac && secrets.CSC_LINK || '' }}
           CSC_KEY_PASSWORD: ${{ matrix.mac && secrets.CSC_KEY_PASSWORD || '' }}
           # electron-builder looks for a signing identity whenever this is true; only allow it when there is a certificate to sign with.
@@ -275,7 +285,7 @@ jobs:
           ls -la out; cat out/SHA256SUMS.txt
 
           cat > notes.md <<'NOTES'
-          Plans, billing and Google sign-in build for macOS, with the Christmas theme on the home page (Theme colour, then Christmas).
+          Plans, billing and Google sign-in build for macOS, with Jonah Shield (checks sites and downloads), protected video and music playback (Widevine), YouTube ad blocking and the Christmas theme.
 
           **macOS** - download `Jonah-Mac-Installer.zip` (a few KB), open it, and double-click `Install Jonah` (if macOS asks whether to open it: right-click, Open, Open). Or paste this in Terminal:
           `curl -fsSL https://github.com/OWNER_REPO/releases/latest/download/install-jonah-mac.command | bash`

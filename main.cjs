@@ -52,15 +52,11 @@ const userDataPath = path.join(app.getPath("userData"), "browser-data");
 app.setPath("userData", userDataPath);
 app.commandLine.appendSwitch("persist-session-cookies");
 app.commandLine.appendSwitch("restore-last-session");
-const widevineDir =
-"C:\\Jonah\\widevine"
-app.commandLine.appendSwitch("widevine-cdm-path", widevineDir)
+// Widevine is installed by castLabs' Electron itself (widevine.cjs). The old switches pointed at a hand-copied Windows folder and do nothing on a Mac.
 app.commandLine.appendSwitch(
   "enable-features",
   "PlatformHEVCDecoderSupport,HEVCSoftwareDecoding"
 );
-app.commandLine.appendSwitch("enable-features", "WidevineCdm");
-app.commandLine.appendSwitch("enable-widevine-cdm");
 app.commandLine.appendSwitch("enable-accelerated-video-decode");
 app.commandLine.appendSwitch("enable-features", "PlatformHEVCDecoderSupport");
 //app.commandLine.appendSwitch("ignore-gpu-blocklist");
@@ -90,6 +86,11 @@ let mainWindow;
 const { createEntitlementGate, entitlementsEnabled } = require("./entitlement-gate.cjs");
 const { registerBillingIpc } = require("./billing.cjs");
 const { createUpdater, RELEASE_REPO } = require("./updater.cjs");
+const { startWidevine } = require("./widevine.cjs");
+const crypto = require("crypto");
+const { createShield } = require("./shield.cjs");
+const { shieldCheck } = require("./shield-ai.cjs");
+const { createShieldGuest } = require("./shield-guest.cjs");
 let entitlementGate = null;
 const entitlementCheck = (feature, extra) => {
     if (entitlementGate) return entitlementGate.gate(feature, extra);
@@ -178,6 +179,7 @@ const DEFAULT_SETTINGS = {
     adBlockEnabled: true,
     trackerBlockEnabled: true,
     trackersBlockedCount: 0,
+    shieldEnabled: true,
     focusMode: {
         sites: ["instagram.com", "x.com", "tiktok.com", "youtube.com"],
         scheduleEnabled: false,
@@ -222,7 +224,22 @@ function broadcastSettings() {
     });
 }
 
+// Jonah Shield: every site that is not already trusted is checked; risky addresses before they open (shield.cjs, shield-guest.cjs)
+const shieldFile = path.join(app.getPath("userData"), "shield-verdicts.json");
+const shieldId = crypto.randomUUID(); // identifies this run to noahai.live; not tied to a person or a computer
+const shield = createShield({
+    ai: (info) => shieldCheck(info, { deviceId: shieldId, log: (...a) => console.log(...a) }),
+    load: () => JSON.parse(fs.readFileSync(shieldFile, "utf8")),
+    save: (verdicts) => fs.writeFileSync(shieldFile, JSON.stringify(verdicts)),
+    isEnabled: () => settings.shieldEnabled !== false,
+});
+const shieldGuest = createShieldGuest({ shield, appDir: __dirname, dialog, getWindow: () => BrowserWindow.getFocusedWindow(), log: (...a) => console.log("[shield]", ...a) });
+shieldGuest.registerIpc(ipcMain);
+app.on("web-contents-created", (_event, contents) => { if (contents.getType() === "webview") shieldGuest.wireTab(contents); });
+
 ipcMain.handle("settings:get", () => settings);
+// asked by webview-preload.js at the very start of a YouTube page
+ipcMain.on("adblock:enabled", (event) => { event.returnValue = settings.adBlockEnabled !== false; });
 ipcMain.handle("settings:set", (_e, partial) => {
     settings = { ...settings, ...partial };
     saveSettingsNow();
@@ -300,7 +317,8 @@ ipcMain.handle("privacy:getStats", () => ({
 // -----------------------------------------------------------------------
 const ALLOWED_PERMISSIONS = new Set([
     "media", "camera", "microphone", "notifications",
-    "clipboard-read", "fullscreen", "pointerLock", "background-sync"
+    "clipboard-read", "fullscreen", "pointerLock", "background-sync",
+    "mediaKeySystem" // protected (DRM) playback: Spotify, Prime Video and the like
 ]);
 const _configuredSessions = new WeakSet();
 
@@ -308,7 +326,12 @@ function attachSessionPolicies(ses) {
     if (!ses || _configuredSessions.has(ses)) return;
     _configuredSessions.add(ses);
 
+    // a program file from an unknown site waits until the site is cleared
+    ses.on("will-download", (_e, item, wc) => { shieldGuest.guardDownload(item, wc); });
+
     ses.setPermissionCheckHandler((webContents, permission, requestingOrigin, details) => {
+        // no website may show notifications on its own (Jonah Shield); Jonah's own pages are not web addresses
+        if (permission === "notifications" && /^https?:/i.test(requestingOrigin || "") && settings.shieldEnabled !== false) return false;
         console.log("[PERMISSION CHECK]", permission, requestingOrigin, details?.mediaType);
         return ALLOWED_PERMISSIONS.has(permission);
     });
@@ -1256,6 +1279,9 @@ app.whenReady().then(async () => {
     // Pre-attach policies to the shared persistent session so they're
     // ready before the first webview even attaches.
     attachSessionPolicies(session.fromPartition("persist:main"));
+
+    // Widevine (protected video and music) before the first page, but never holding the window back for long
+    await startWidevine(require("electron").components, { log: (...a) => console.log("[widevine]", ...a) });
 
     await createWindow();
 
